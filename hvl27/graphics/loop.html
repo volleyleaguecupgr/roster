@@ -19,7 +19,7 @@
 const P = new URLSearchParams(location.search);
 const ITEMS = {
   org: ['static', 'logo=org'], champ: ['static', 'logo=champ'], intro: ['next-match', ''], announcement: ['next-match', ''],
-  schedule: ['schedule', ''], results: ['results', ''], standings: ['standings', ''], leaders: ['leaders', ''],
+  schedule: ['schedule', ''], results: ['results', ''], standings: ['standings', ''], leaders: ['leaders', ''], bracket: ['bracket', ''],
   h2h: ['h2h', ''], history: ['h2h', ''], teamscomparison: ['team-compare', ''], roster: ['roster', ''], rosteropp: ['roster', 'opp=1'],
   coaches: ['coaches', ''], referees: ['referees', ''], speaker: ['commentator', ''], commentator: ['commentator', ''],
   pregame: ['sidebox', 'type=pre'], postgame: ['sidebox', 'type=post'], result: ['result', ''], stats: ['stats', ''], topplayers: ['top-players', ''],
@@ -37,8 +37,7 @@ document.documentElement.style.setProperty('--fade', FADE + 's');
 if (P.get('bg') === '1') document.body.classList.add('bg');
 // parameters passed on to every graphic
 const pass = new URLSearchParams(P); for (const k of ['items', 'set', 'dur', 'fade', 'once', 'bg']) pass.delete(k);
-const url = (it) => { const [page, fixed] = ITEMS[it.k]; const q = new URLSearchParams(fixed); for (const [k, v] of pass) if (!q.has(k)) q.set(k, v); return `${page}.html?${q}`; };
-// scale to the window (OBS source 1920×1080 = 1)
+const url = (it) => { const k = it.k === 'standings' && (P.get('league') || '').toLowerCase() === 'cup' ? 'bracket' : it.k; const [page, fixed] = ITEMS[k]; const q = new URLSearchParams(fixed); for (const [k2, v] of pass) if (!q.has(k2)) q.set(k2, v); return `${page}.html?${q}`; };
 const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); document.querySelectorAll('iframe').forEach((f) => { f.style.transform = `scale(${k})`; f.style.transformOrigin = '0 0'; }); };
 addEventListener('resize', fit); fit();
 const slots = [document.getElementById('a'), document.getElementById('b')];
