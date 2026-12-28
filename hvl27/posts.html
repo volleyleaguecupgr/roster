@@ -123,6 +123,15 @@
   .when2 .t { height: calc(var(--whenH) * .82); padding: 0 56px; display: grid; place-items: center; background: var(--aqua); color: var(--ink); font-weight: 900; font-size: calc(var(--whenH) * .5); --cut: 22px; }
   .lgTL { position: absolute; z-index: 6; width: auto; object-fit: contain; }
   .tvL { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; width: auto; max-width: 340px; object-fit: contain; }
+  /* channel logo + (not ERT) the YouTube logo on its left */
+  .tvLw { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 14px; }
+  .tvLw .tvL { position: static; transform: none; height: 100%; }
+  .tvLw .ytL { height: 78%; width: auto; flex: none; }
+  .tvlw { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; max-width: 80%; }
+  .tvlw .tvl { margin-top: 0; }
+  .tvlw .yti { height: calc(var(--rh) * .26); width: auto; flex: none; }
+  .tv { display: flex !important; align-items: center; justify-content: center; gap: 6px; }
+  .tv .yti { height: 46%; width: auto; flex: none; } .tv:has(.yti) img:not(.yt) { max-width: 62%; }
   .wrow .r2 { display: flex; align-items: center; gap: 22px; }
   .wrow .vn { margin-top: 4px; font-weight: 800; font-size: calc(var(--whenH) * .36); text-transform: uppercase; color: rgba(255,255,255,.9); white-space: nowrap; }
   .tvR { height: calc(var(--whenH) * .7); max-width: 160px; width: auto; object-fit: contain; }
@@ -449,7 +458,10 @@ const slugOf = (t) => { for (const n of [t?.name, t?.short, t?.orig]) { const k 
 // full Greek name (js/teams-el.js) for a slug
 const NAME_BY_SLUG = {};
 for (const v of Object.values(window.HVL_TEAMS_EL || {})) { const n = typeof v === 'string' ? v : v.name; const sl = slugOf({ name: n }); if (sl && !NAME_BY_SLUG[sl]) NAME_BY_SLUG[sl] = n; }
-const tvLogo = (tv) => `logos/${/ΕΡΤ|ERT/i.test(tv || '') ? 'ert' : 'esaptv'}.png`;
+const isErt = (tv) => /ΕΡΤ|ERT/i.test(tv || '');
+const tvLogo = (tv) => `logos/${isErt(tv) ? 'ert' : 'esaptv'}.png`;
+// not ERT (ESAP TV / YouTube stream): the red YouTube logo goes on the left of the channel logo
+const ytImg = (tv, cls) => (isErt(tv) ? '' : `<img class="${cls} yt" src="logos/youtube.svg" alt="">`);
 function athensISO(d, mo, y, h, mi) {
   const g = Date.UTC(y, mo - 1, d, h, mi);
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Athens', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(g)).map((x) => [x.type, +x.value]));
@@ -717,7 +729,7 @@ function render() {
     const sched = type === 'schedule';
     post.style.setProperty('--scW', Math.round(rowsN ? Math.min(L.rh * 1.9, 210) : Math.min(L.rh * (sched ? 1.6 : 1.25), sched ? 200 : 150)) + 'px');
     post.style.setProperty('--tvW', Math.round(Math.min(L.rh * (narrow ? .95 : 2.1), 260)) + 'px');
-    const tvCell = (m) => (sched && narrow ? `<div class="tv"><img src="${tvLogo(m.tv)}" onerror="this.remove()"></div>` : '');
+    const tvCell = (m) => (sched && narrow ? `<div class="tv">${ytImg(m.tv, 'yti')}<img src="${tvLogo(m.tv)}" onerror="this.remove()"></div>` : '');
     const court = (m) => (m.venue ? `<small>${HVL.esc(caps(m.venue))}</small>` : '');
     const title = type === 'results' ? 'ΑΠΟΤΕΛΕΣΜΑΤΑ' : 'ΠΡΟΓΡΑΜΜΑ';
     let lastDay = '';
@@ -732,7 +744,7 @@ function render() {
         const pz = type === 'results' && fin ? (m.partials || m.sets || []) : [];
         const psr = pz.length ? `<div class="psr"><div class="par">${pz.map((z) => `<span>${z.h > z.a ? `<b>${z.h}</b>` : z.h}<i>-</i>${z.a > z.h ? `<b>${z.a}</b>` : z.a}</span>`).join('')}</div></div>` : '';
         if (rowsN) {
-          const box = showScore ? mid : `<div class="mid vs"><span>${HVL.esc(time)}</span>${court(m)}${sched ? `<img class="tvl" src="${tvLogo(m.tv)}" onerror="this.remove()">` : ''}</div>`;
+          const box = showScore ? mid : `<div class="mid vs"><span>${HVL.esc(time)}</span>${court(m)}${sched ? `<span class="tvlw">${ytImg(m.tv, 'yti')}<img class="tvl" src="${tvLogo(m.tv)}" onerror="this.remove()"></span>` : ''}</div>`;
           return `${dh}<div class="row n2 par ${isFocus(m.home) || isFocus(m.away) ? 'hl' : ''}">
             <div class="nmw h ${fin && !hw ? 'l' : ''}"><span class="u2">${HVL.esc(el(m.home))}</span></div>${logo(m.home)}${box}${logo(m.away)}
             <div class="nmw a ${fin && !aw ? 'l' : ''}"><span class="u2">${HVL.esc(el(m.away))}</span></div></div>${psr}`;
@@ -752,7 +764,7 @@ function render() {
       }).join('') || '<div class="empty">Δεν υπάρχουν αγώνες</div>'}
     </div>` + footer();
   }
-  post.querySelectorAll('img.tvl, .tv img, img.tvL').forEach(trimLogo);
+  post.querySelectorAll('img.tvl, .tv img:not(.yt), img.tvL').forEach(trimLogo);
   // set-score line: centred exactly under the score box of its game (the box is not always in the middle of the row)
   const centerPs = () => post.querySelectorAll('.psr').forEach((p) => {
     const box = p.previousElementSibling?.querySelector('.mid, .sc'), bar = p.firstElementChild; if (!box || !bar) return;
@@ -942,7 +954,7 @@ function renderMatch(post, fmt, comp) {
     const vt = top + wh + 10 + wh * .82 + gap, tvTop = vt + (m.venue ? wh * .42 + 14 : 0);
     return `<div class="when2" style="top:${top}px;--whenH:${wh}px"><div class="d par">${HVL.esc(date)}</div><div class="t par">${HVL.esc(time)}</div></div>
       ${m.venue ? `<div class="venue" style="top:${vt}px;--whenH:${wh}px;--whenW:${W - 120}px">${HVL.esc(caps(m.venue))}</div>` : ''}
-      <img class="tvL" src="${tvLogo(m.tv)}" style="top:${tvTop}px;height:${Math.round(wh * .62)}px" onerror="this.remove()">`;
+      <div class="tvLw" style="top:${tvTop}px;height:${Math.round(wh * .62)}px">${ytImg(m.tv, 'ytL')}<img class="tvL" src="${tvLogo(m.tv)}" onerror="this.remove()"></div>`;
   };
   if ($('style').value === 'boxes') {
     const box = wide ? 280 : story ? 380 : sq ? 250 : 340;
