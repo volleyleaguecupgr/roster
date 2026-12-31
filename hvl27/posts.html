@@ -469,6 +469,9 @@ function athensISO(d, mo, y, h, mi) {
   return new Date(g - off).toISOString();
 }
 /** "1η αγωνιστική" headers, then "23/10/2026 – 19:30 (Γήπεδο) (ΕΡΤ-2): Γηπεδούχος - Φιλοξενούμενος" */
+// a bracket is the TV channel when it names one (ΕΡΤ-2, ERTSPORTS, ESAP TV, YouTube…), otherwise it is the court –
+// so «(ΕΡΤ-2)» alone, or «(ΕΡΤ-2) (Γήπεδο)» in either order, still counts as ERT
+const isChan = (x) => /ΕΡΤ|ERT|\bTV\b|ESAP|YOU ?TUBE|ΚΑΝΑΛ|CHANNEL|STREAM|LIVE/i.test(x || '');
 function parseScheduleTxt(txt) {
   const rounds = []; let cur = null;
   for (const raw of String(txt).split(/\r?\n/)) {
@@ -486,7 +489,7 @@ function parseScheduleTxt(txt) {
     const team = (n) => { const sl = slugOf({ name: n }); return { name: NAME_BY_SLUG[sl] || caps(n), short: NAME_BY_SLUG[sl] || caps(n), slug: sl, logo: null }; };
     const iso = athensISO(+m[1], +m[2], +m[3], +m[4], +m[5]);
     cur.matches.push({ iso, date: `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`, time: `${m[4].padStart(2, '0')}:${m[5]}`,
-      venue: par[0] || '', tv: par.slice(1).join(' '), home: team(m[7]), away: team(m[8]), setsHome: sc ? +sc[1] : null, setsAway: sc ? +sc[2] : null,
+      venue: par.find((x) => !isChan(x)) || '', tv: par.filter(isChan).join(' '), home: team(m[7]), away: team(m[8]), setsHome: sc ? +sc[1] : null, setsAway: sc ? +sc[2] : null,
       round: cur.label, phase: cur.phase || '', status: sc ? 'finished' : Date.parse(iso) > Date.now() - 3 * 3600e3 ? 'upcoming' : 'finished', fromFile: true });
   }
   return rounds.filter((r) => r.matches.length);
